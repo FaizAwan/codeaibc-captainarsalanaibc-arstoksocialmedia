@@ -1,118 +1,228 @@
-/* ============ ARSTOK app shell: router, nav, toast, helpers ============ */
+/* ============================================================
+   ARSTOK — app.js : helpers + hash router + navigation
+   ============================================================ */
 "use strict";
 
-/* ---------- helpers ---------- */
-const $ = (sel, root = document) => root.querySelector(sel);
-const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
-function esc(s) {
-  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+/* ---------- tiny DOM helpers ---------- */
+const $  = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+/* escape user text before inserting into HTML (XSS-safe) */
+function esc(str) {
+  return String(str == null ? "" : str)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
+
+/* 1234 -> 1.2K , 1200000 -> 1.2M */
 function fmt(n) {
+  n = Number(n) || 0;
   if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M";
   if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K";
   return String(n);
 }
+
+/* "3 min ago" style relative time */
 function timeAgo(ts) {
-  const s = Math.floor((Date.now() - ts) / 1000);
-  if (s < 60) return "just now";
-  if (s < 3600) return Math.floor(s / 60) + "m ago";
-  if (s < 86400) return Math.floor(s / 3600) + "h ago";
-  return Math.floor(s / 86400) + "d ago";
+  const s = Math.max(1, Math.floor((Date.now() - Number(ts || Date.now())) / 1000));
+  const steps = [[31536000, "y"], [2592000, "mo"], [604800, "w"], [86400, "d"], [3600, "h"], [60, "m"]];
+  for (const [sec, label] of steps) {
+    if (s >= sec) return Math.floor(s / sec) + label + " ago";
+  }
+  return s + "s ago";
 }
-function toast(msg, type = "") {
-  const el = document.createElement("div");
-  el.className = "toast " + type;
-  el.textContent = msg;
-  $("#toastWrap").appendChild(el);
-  setTimeout(() => el.remove(), 3200);
-}
-function avatarHTML(user, cls = "avatar") {
-  const src = user ? user.avatar : "https://picsum.photos/seed/guest/100/100";
-  return '<img class="' + cls + '" src="' + esc(src) + '" alt="' + esc(user ? user.username + " avatar" : "guest avatar") + '" width="36" height="36" loading="lazy">';
-}
-/* icon set (inline SVG, stroke style) */
-const ICON = {
-  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>',
-  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
-  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
-  inbox: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg>',
-  user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/></svg>',
-  heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7.5-4.7-10-9.3C.5 8 2.5 4.5 6 4.5c2.2 0 3.8 1.2 6 3.6 2.2-2.4 3.8-3.6 6-3.6 3.5 0 5.5 3.5 4 7.2C19.5 16.3 12 21 12 21z"/></svg>',
-  comment: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg>',
-  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 15V3m0 0-4 4m4-4 4 4"/></svg>',
-  volume: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>',
-  mute: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 5m0-5-5 5"/></svg>',
-  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="3"/></svg>',
-  logout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg>'
-};
 
-/* ---------- router ---------- */
-const routes = {
-  "": renderFeedPage,
-  "discover": renderDiscoverPage,
-  "upload": renderUploadPage,
-  "profile": renderProfilePage,
-  "login": renderAuthPage,
-  "signup": renderAuthPage
-};
+/* toast notification (success / error / info) */
+let toastTimer = null;
+function toast(msg, type = "info") {
+  let box = $("#toast");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "toast";
+    box.setAttribute("role", "status");
+    box.setAttribute("aria-live", "polite");
+    document.body.appendChild(box);
+  }
+  box.textContent = msg;
+  box.className = "toast toast-" + type + " show";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => box.classList.remove("show"), 2600);
+}
+
+/* avatar <img> or fallback initial circle */
+function avatarHTML(user, size = 40) {
+  if (!user) user = { name: "A", avatar: "" };
+  const initial = esc((user.name || user.username || "A").charAt(0).toUpperCase());
+  if (user.avatar) {
+    return '<img class="avatar" src="' + esc(user.avatar) + '" alt="' +
+      esc(user.name || user.username || "User") + ' avatar" width="' + size + '" height="' + size + '" loading="lazy">';
+  }
+  return '<span class="avatar avatar-fallback" style="width:' + size + 'px;height:' + size + 'px" aria-hidden="true">' + initial + '</span>';
+}
+
+/* small element factory: mk("button", {class:"btn", "aria-label":"x"}, "text") */
+function mk(tag, attrs = {}, text = "") {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") el.className = v;
+    else el.setAttribute(k, v);
+  }
+  if (text) el.textContent = text;
+  return el;
+}
+
+/* ---------- hash router ---------- */
+const ROUTES = ["feed", "discover", "upload", "inbox", "profile", "auth"];
+
 function currentRoute() {
-  const h = location.hash.replace(/^#\/?/, "");
-  return h.split("?")[0] || "";
+  const raw = (location.hash || "#/feed").replace(/^#\/?/, "");
+  const name = raw.split("?")[0].split("/")[0].toLowerCase();
+  return ROUTES.includes(name) ? name : "feed";
 }
+
+/* #/profile?u=arslan -> { u: "arslan" } */
 function routeQuery() {
-  const q = location.hash.split("?")[1] || "";
-  return Object.fromEntries(new URLSearchParams(q));
+  const raw = (location.hash || "").split("?")[1] || "";
+  const q = {};
+  raw.split("&").forEach(pair => {
+    if (!pair) return;
+    const [k, v] = pair.split("=");
+    if (k) q[decodeURIComponent(k)] = decodeURIComponent(v || "");
+  });
+  return q;
 }
-function navigate(hash) { location.hash = hash; }
 
+function navigate(route, params = {}) {
+  const qs = Object.entries(params)
+    .map(([k, v]) => encodeURIComponent(k) + "=" + encodeURIComponent(v))
+    .join("&");
+  const target = "#/" + route + (qs ? "?" + qs : "");
+  if (location.hash === target) render();   // same route -> force re-render
+  else location.hash = target;              // hashchange fires render()
+}
+
+/* ---------- bottom nav (mobile) + sidebar (desktop) ---------- */
 function renderNav() {
-  const me = ARSTOK.me();
+  const nav = $("#mainNav");
+  if (!nav) return;
+  const route = currentRoute();
+  const me = window.data ? data.me() : null;
   const items = [
-    { hash: "#/", icon: ICON.home, label: "Home", route: "" },
-    { hash: "#/discover", icon: ICON.search, label: "Discover", route: "discover" },
-    { hash: "#/upload", icon: ICON.plus, label: "Upload", route: "upload", upload: true },
-    { hash: "#/discover?tab=inbox", icon: ICON.inbox, label: "Inbox", route: "__none" },
-    { hash: me ? "#/profile" : "#/login", icon: ICON.user, label: me ? "Profile" : "Login", route: me ? "profile" : "login" }
+    { id: "feed",     label: "Home",   icon: "home" },
+    { id: "discover", label: "Discover", icon: "compass" },
+    { id: "upload",   label: "Upload", icon: "plus", special: true },
+    { id: "inbox",    label: "Inbox",  icon: "bell" },
+    { id: "profile",  label: "Profile", icon: "user" }
   ];
-  const route = currentRoute();
-  const mk = (it, extra = "") =>
-    '<a class="nav-item ' + (it.route === route ? "active" : "") + " " + extra + '" href="' + it.hash + '" ' +
-    (it.label === "Upload" ? 'aria-label="Upload content"' : "") + ">" +
-    (it.upload ? '<span class="up-circle">' + ICON.plus + "</span>" : it.icon) +
-    "<span>" + it.label + "</span></a>";
-  $("#sideNav").innerHTML = items.map(it => mk(it)).join("");
-  $("#bottomNav").innerHTML = items.map(it => mk(it, it.upload ? "nav-upload" : "")).join("");
-  $("#sideFoot").innerHTML = me
-    ? '<a href="#/profile" style="display:flex;gap:10px;align-items:center">' + avatarHTML(me) +
-      '<span><b style="display:block;font-size:.85rem">@' + esc(me.username) + "</b><small>View profile</small></span></a>" +
-      '<button class="btn btn-ghost btn-sm" id="logoutBtn">' + ICON.logout + " Log out</button>"
-    : '<a class="btn btn-ghost btn-sm btn-block" href="#/login">Log in</a><small>Join ARSTOK to like, comment and upload.</small>';
-  const lo = $("#logoutBtn");
-  if (lo) lo.onclick = () => { localStorage.removeItem(ARSTOK.LS.session); toast("Logged out"); renderNav(); navigate("#/"); };
+
+  nav.innerHTML = "";
+  items.forEach(it => {
+    const isActive = route === it.id || (route === "auth" && it.id === "profile");
+    const btn = mk("button", {
+      class: "nav-item" + (isActive ? " active" : "") + (it.special ? " up-circle" : ""),
+      "aria-label": it.label,
+      "aria-current": isActive ? "page" : "false"
+    });
+    btn.innerHTML =
+      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      ICONS[it.icon] + "</svg>" +
+      '<span class="nav-label">' + it.label + "</span>";
+    btn.addEventListener("click", () => {
+      if (it.id === "profile" && !me) { navigate("auth"); return; }
+      navigate(it.id);
+    });
+    nav.appendChild(btn);
+  });
+
+  /* desktop sidebar profile shortcut shows logged-in user */
+  const sideUser = $("#sideUser");
+  if (sideUser) {
+    sideUser.innerHTML = me
+      ? avatarHTML(me, 34) + '<span class="side-username">' + esc("@" + (me.username || "you")) + "</span>"
+      : '<button class="btn btn-ghost btn-sm" data-goto-auth>Log in</button>';
+    const go = sideUser.querySelector("[data-goto-auth]");
+    if (go) go.addEventListener("click", () => navigate("auth"));
+  }
 }
 
+/* inline SVG paths (lucide-style, stroke based) */
+const ICONS = {
+  home:    '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+  plus:    '<path d="M12 5v14M5 12h14"/>',
+  bell:    '<path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  user:    '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/>'
+};
+
+/* ---------- page router / renderer ---------- */
 function render() {
-  const route = currentRoute();
-  const fn = routes[route] || renderFeedPage;
-  renderNav();
   const app = $("#app");
-  app.innerHTML = "";
-  window.scrollTo(0, 0);
-  fn(app, routeQuery());
-}
-window.addEventListener("hashchange", render);
+  if (!app) return;
+  const route = currentRoute();
+  const q = routeQuery();
+  document.body.dataset.route = route;
 
-/* search in topbar */
-$("#topbarSearch").addEventListener("submit", e => {
-  e.preventDefault();
-  const q = $("#topSearchInput").value.trim();
-  navigate("#/discover" + (q ? "?q=" + encodeURIComponent(q) : ""));
+  /* only the active page is mounted -> no stacked/hidden pages */
+  let html = "";
+  switch (route) {
+    case "discover": html = window.renderDiscoverPage ? renderDiscoverPage(q) : ""; break;
+    case "upload":   html = window.renderUploadPage   ? renderUploadPage(q)   : ""; break;
+    case "profile":  html = window.renderProfilePage  ? renderProfilePage(q)  : ""; break;
+    case "inbox":    html = window.inboxHTML          ? inboxHTML()           : ""; break;
+    case "auth":     html = window.renderAuthPage     ? renderAuthPage(q)     : ""; break;
+    case "feed":
+    default:         html = window.renderFeedPage     ? renderFeedPage(q)     : ""; break;
+  }
+  app.innerHTML = html;
+
+  renderNav();
+
+  /* let each page module wire its own events after mount */
+  if (route === "feed"     && window.wireFeedInteractions)  wireFeedInteractions();
+  if (route === "discover" && window.wireDiscoverPage)      wireDiscoverPage();
+  if (route === "upload"   && window.wireUploadPage)        wireUploadPage();
+  if (route === "profile"  && window.wireProfilePage)       wireProfilePage();
+  if (route === "auth"     && window.wireAuthPage)          wireAuthPage();
+
+  window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
+  initReveal();
+}
+
+/* scroll-reveal for tiles/cards (respects reduced motion via CSS) */
+let revealObserver = null;
+function initReveal() {
+  if (revealObserver) revealObserver.disconnect();
+  const els = $$(".tile, .post, .auth-card, .profile-head");
+  if (!("IntersectionObserver" in window) || els.length === 0) {
+    els.forEach(el => el.classList.add("revealed"));
+    return;
+  }
+  revealObserver = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if (en.isIntersecting) {
+        en.target.classList.add("revealed");
+        revealObserver.unobserve(en.target);
+      }
+    });
+  }, { rootMargin: "0px 0px -8% 0px", threshold: 0.05 });
+  els.forEach(el => revealObserver.observe(el));
+}
+
+/* ---------- boot ---------- */
+document.addEventListener("DOMContentLoaded", () => {
+  /* seed demo data once (data.js exposes seed()) */
+  if (window.data && typeof data.seed === "function") data.seed();
+
+  /* default route */
+  if (!location.hash) location.hash = "#/feed";
+
+  render();
+
+  /* re-render on hash change (single source of truth for page switching) */
+  window.addEventListener("hashchange", render);
+
+  /* keyboard: Escape closes any open modal */
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && window.closeModal) closeModal();
+  });
 });
-
-/* scroll reveal helper */
-function initReveal(root) {
-  const io = new IntersectionObserver(entries => {
-    entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } });
-  }, { threshold: 0.08 });
-  $$(".reveal", root).forEach(el => io.observe(el));
-}
