@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ARSTOK — Short Video &amp; Image Sharing</title>
+<meta name="description" content="ARSTOK is a premium neon-style short video and image sharing app. Watch, like, comment, follow and upload — right in your browser.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://arstok.example/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ARSTOK — Short Video &amp; Image Sharing">
+<meta property="og:description" content="Scroll, watch, like and share short videos and images on ARSTOK.">
+<meta property="og:url" content="https://arstok.example/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ARSTOK — Short Video &amp; Image Sharing">
+<meta name="twitter:description" content="Premium neon short-video social app.">
+<meta name="theme-color" content="#0a0a12">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"ARSTOK","applicationCategory":"SocialMediaApplication","operatingSystem":"Web","description":"Short video and image sharing web app.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoObject","name":"Neon City Nights","description":"Sample short video on ARSTOK","uploadDate":"2025-01-01","contentUrl":"https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"}
+</script>
+</head>
+<body>
+<a class="skip-link" href="#app">Skip to content</a>
+<div class="shell">
+  <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+    <a class="brand" href="#/" aria-label="ARSTOK home">
+      <svg class="brand-mark" viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".5" stop-color="#a855f7"/><stop offset="1" stop-color="#e879f9"/></linearGradient></defs><rect x="3" y="3" width="26" height="26" rx="8" fill="none" stroke="url(#lg)" stroke-width="2.5"/><path d="M13 10.5v11l9-5.5z" fill="url(#lg)"/></svg>
+      <span class="brand-name">ARSTOK</span>
+    </a>
+    <nav class="side-nav" id="sideNav"></nav>
+    <a class="btn btn-primary side-upload-btn" href="#/upload">Upload</a>
+    <div class="side-foot" id="sideFoot"></div>
+  </aside>
+
+  <header class="topbar">
+    <a class="brand brand-mobile" href="#/" aria-label="ARSTOK home">
+      <svg class="brand-mark" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect x="3" y="3" width="26" height="26" rx="8" fill="none" stroke="url(#lg)" stroke-width="2.5"/><path d="M13 10.5v11l9-5.5z" fill="url(#lg)"/></svg>
+      <span class="brand-name">ARSTOK</span>
+    </a>
+    <form class="topbar-search" id="topbarSearch" role="search">
+      <label class="sr-only" for="topSearchInput">Search ARSTOK</label>
+      <input id="topSearchInput" type="search" placeholder="Search users, hashtags…" autocomplete="off">
+    </form>
+    <a class="btn btn-primary btn-sm topbar-upload" href="#/upload">Upload</a>
+  </header>
+
+  <main id="app" class="app" tabindex="-1"></main>
+
+  <nav class="bottom-nav" id="bottomNav" aria-label="Mobile navigation"></nav>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-backdrop" data-close-modal></div>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-label="Comments" id="modalPanel"></div>
+</div>
+<div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script src="js/feed.js"></script>
+<script src="js/discover.js"></script>
+<script src="js/upload.js"></script>
+<script src="js/profile.js"></script>
+<script src="js/comments.js"></script>
+<script src="js/auth.js"></script>
+</body>
+</html>
