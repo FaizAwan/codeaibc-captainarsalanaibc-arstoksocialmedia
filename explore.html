@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explore — ARSTOK</title>
+<link rel="icon" href="assets/logo/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body data-page="explore">
+  <div id="boot" aria-hidden="true">
+    <div class="boot-logo"><img src="assets/logo/logo.svg" alt="" width="72" height="72"></div>
+    <div class="boot-bar"><span></span></div>
+  </div>
+
+  <div id="sidebar-root"></div>
+  <div id="mobile-top"></div>
+
+  <main id="page">
+    <div class="page-narrow">
+      <h1 class="page-title">Explore</h1>
+      <div class="field">
+        <label class="lbl" for="explore-search">Search creators, hashtags and posts</label>
+        <input class="input" id="explore-search" type="search" placeholder="Try #neonart or nova.ray" autocomplete="off">
+      </div>
+      <div class="tabs" role="tablist" aria-label="Explore sections">
+        <button class="tab on" type="button" data-tab="trending" role="tab" aria-selected="true">Trending</button>
+        <button class="tab" type="button" data-tab="videos" role="tab" aria-selected="false">Videos</button>
+        <button class="tab" type="button" data-tab="images" role="tab" aria-selected="false">Images</button>
+        <button class="tab" type="button" data-tab="creators" role="tab" aria-selected="false">Creators</button>
+      </div>
+      <div class="chips" id="explore-chips" aria-label="Category filters">
+        <button class="chip on" type="button" data-cat="all">All</button>
+        <button class="chip" type="button" data-cat="art">Art</button>
+        <button class="chip" type="button" data-cat="tech">Tech</button>
+        <button class="chip" type="button" data-cat="music">Music</button>
+        <button class="chip" type="button" data-cat="travel">Travel</button>
+        <button class="chip" type="button" data-cat="fitness">Fitness</button>
+      </div>
+      <div id="explore"></div>
+    </div>
+  </main>
+
+  <div id="bottom-nav"></div>
+  <div id="modals-root"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/social.js"></script>
+  <script src="js/feed.js"></script>
+</body>
+</html>

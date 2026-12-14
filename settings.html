@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings — ARSTOK</title>
+<link rel="icon" href="assets/logo/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body data-page="settings">
+  <div id="boot" aria-hidden="true">
+    <div class="boot-logo"><img src="assets/logo/logo.svg" alt="" width="72" height="72"></div>
+    <div class="boot-bar"><span></span></div>
+  </div>
+
+  <div id="sidebar-root"></div>
+  <div id="mobile-top"></div>
+
+  <main id="page">
+    <div class="page-narrow">
+      <h1 class="page-title">Settings</h1>
+
+      <form id="settings-form" novalidate>
+        <section class="card settings-block">
+          <h2 class="rail-title">Account</h2>
+          <div class="settings-avatar">
+            <img id="set-avatar-preview" class="avatar av-64 av-ring" src="https://i.pravatar.cc/120?img=5" alt="Your profile picture">
+            <div class="field">
+              <label class="lbl" for="set-avatar">Change profile picture</label>
+              <input class="input" id="set-avatar" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+              <p class="hint">JPG, PNG, WebP or GIF, up to 5 MB.</p>
+            </div>
+          </div>
+          <div class="field">
+            <label class="lbl" for="set-name">Full name</label>
+            <input class="input" id="set-name" type="text" maxlength="40">
+          </div>
+          <div class="field">
+            <label class="lbl" for="set-username">Username</label>
+            <input class="input" id="set-username" type="text" maxlength="24" autocomplete="off">
+            <p class="hint">Letters, numbers, dots and underscores only.</p>
+          </div>
+          <div class="field">
+            <label class="lbl" for="set-bio">Bio</label>
+            <textarea class="input" id="set-bio" rows="3" maxlength="160"></textarea>
+          </div>
+          <p class="err" id="set-error" role="alert"></p>
+          <button class="btn btn-primary" id="settings-save" type="submit">Save changes</button>
+        </section>
+
+        <section class="card settings-block">
+          <h2 class="rail-title">Preferences</h2>
+          <div class="toggle-row">
+            <span id="theme-dot" class="accent-dot" aria-hidden="true"></span>
+            <span>Dark neon theme</span>
+            <button class="toggle on" id="set-theme" type="button" aria-pressed="true" aria-label="Toggle dark theme"><span class="knob"></span></button>
+          </div>
+          <div class="toggle-row">
+            <span>Likes and comments notifications</span>
+            <button class="toggle on" type="button" data-pref="social" aria-pressed="true" aria-label="Toggle social notifications"><span class="knob"></span></button>
+          </div>
+          <div class="toggle-row">
+            <span>New follower notifications</span>
+            <button class="toggle on" type="button" data-pref="follows" aria-pressed="true" aria-label="Toggle follower notifications"><span class="knob"></span></button>
+          </div>
+          <div class="toggle-row">
+            <span>Private account (demo)</span>
+            <button class="toggle" type="button" data-pref="private" aria-pressed="false" aria-label="Toggle private account"><span class="knob"></span></button>
+          </div>
+        </section>
+      </form>
+
+      <section class="card settings-block">
+        <h2 class="rail-title">Session</h2>
+        <p class="hint">Demo authentication only — your data lives in this browser's LocalStorage.</p>
+        <button class="btn btn-ghost" id="logout-btn" type="button">Log out</button>
+      </section>
+    </div>
+  </main>
+
+  <div id="bottom-nav"></div>
+  <div id="modals-root"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/social.js"></script>
+</body>
+</html>

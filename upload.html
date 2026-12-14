@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upload — ARSTOK</title>
+<link rel="icon" href="assets/logo/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/responsive.css">
+</head>
+<body data-page="upload">
+  <div id="boot" aria-hidden="true">
+    <div class="boot-logo"><img src="assets/logo/logo.svg" alt="" width="72" height="72"></div>
+    <div class="boot-bar"><span></span></div>
+  </div>
+
+  <div id="sidebar-root"></div>
+  <div id="mobile-top"></div>
+
+  <main id="page">
+    <div class="page-narrow">
+      <h1 class="page-title">Create a post</h1>
+      <p class="page-sub">Share a video or up to 10 images with the ARSTOK community. This demo stores posts in your browser only.</p>
+
+      <form id="upload-form" novalidate>
+        <div id="up-drop" class="dropzone" tabindex="0" role="button" aria-label="Choose files or drop them here">
+          <img src="assets/logo/logo.svg" alt="" width="44" height="44">
+          <p><strong>Drag &amp; drop</strong> videos or images here</p>
+          <p class="hint">MP4 / WebM up to 50 MB · JPG / PNG / WebP / GIF up to 5 MB each · max 10 files</p>
+          <span class="btn btn-primary">Choose files</span>
+        </div>
+        <input id="up-file" type="file" accept="video/mp4,video/webm,image/jpeg,image/png,image/webp,image/gif" multiple hidden>
+
+        <div id="up-progress" class="progress" hidden>
+          <div class="progress-bar"><span id="up-progress-fill"></span></div>
+          <p class="hint" id="up-progress-label">Preparing…</p>
+        </div>
+
+        <div id="up-preview" class="preview-grid" hidden></div>
+        <p class="err" id="up-error" role="alert"></p>
+
+        <div class="field">
+          <label class="lbl" for="up-caption">Caption</label>
+          <textarea class="input" id="up-caption" rows="3" maxlength="300" placeholder="Describe your post…"></textarea>
+        </div>
+        <div class="field">
+          <label class="lbl" for="up-tags">Hashtags</label>
+          <input class="input" id="up-tags" type="text" placeholder="#neonart #motion" autocomplete="off">
+          <p class="hint">Separate with spaces. Keep the # at the start of each tag.</p>
+        </div>
+        <div class="field">
+          <label class="lbl" for="up-cat">Category</label>
+          <select class="input" id="up-cat">
+            <option value="art">Art</option>
+            <option value="tech">Tech</option>
+            <option value="music">Music</option>
+            <option value="travel">Travel</option>
+            <option value="fitness">Fitness</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <fieldset class="field">
+          <legend class="lbl">Privacy</legend>
+          <label class="radio"><input type="radio" name="privacy" value="public" checked> Public — everyone on ARSTOK</label>
+          <label class="radio"><input type="radio" name="privacy" value="followers"> Followers only</label>
+          <label class="radio"><input type="radio" name="privacy" value="private"> Private — only me</label>
+        </fieldset>
+
+        <div class="form-actions">
+          <button class="btn btn-primary" id="up-publish" type="submit">Publish</button>
+          <button class="btn btn-ghost" id="up-cancel" type="button">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <div id="bottom-nav"></div>
+  <div id="modals-root"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/social.js"></script>
+  <script src="js/upload.js"></script>
+</body>
+</html>

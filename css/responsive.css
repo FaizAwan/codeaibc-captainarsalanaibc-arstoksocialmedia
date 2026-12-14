@@ -1,0 +1,46 @@
+/* ============ ARSTOK — responsive ============ */
+@media (max-width:1200px){
+  .rightbar{width:280px}
+}
+@media (max-width:1024px){
+  :root{--nav-w:76px}
+  .sidebar{padding:22px 12px;align-items:center}
+  .sidebar .brand-name,.sidebar .side-link span.lbl,.sidebar .side-user .su-meta{display:none}
+  .side-link{justify-content:center;padding:12px}
+  .side-link .badge{position:absolute;top:6px;right:6px;margin:0}
+  .layout{padding:0 14px 20px}
+  .rightbar{display:none}
+  .upload-grid{grid-template-columns:1fr}
+}
+@media (max-width:768px){
+  .sidebar{display:none}
+  .mobile-top{display:flex}
+  .bottom-nav{display:flex}
+  .page{margin-left:0;padding-top:58px;padding-bottom:60px}
+  .page-head{padding:16px 16px 4px}
+  .layout{padding:0}
+  .feed{width:100%}
+  .v-card{height:calc(100dvh - 118px);border-radius:0}
+  .v-info{right:64px;left:12px;bottom:14px}
+  .v-actions{right:6px;bottom:16px;gap:13px}
+  .v-act .ic{width:24px;height:24px}
+  .v-mute{top:66px;right:10px}
+  .profile-hero{padding:18px 16px;gap:16px}
+  .profile-grid{padding:14px 14px 40px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .msgs-layout{grid-template-columns:1fr}
+  .conv-list{max-height:44dvh;border-right:0;border-bottom:1px solid var(--border)}
+  .chat{max-height:none}
+  .settings-wrap,.legal,.upload-grid{padding-left:16px;padding-right:16px}
+  .grid-posts{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .modal{padding:18px;border-radius:var(--r-lg)}
+  #toasts{bottom:72px}
+}
+@media (max-width:400px){
+  .pstats{gap:18px}
+  .btn{padding:10px 16px}
+  .grid-posts{grid-template-columns:repeat(2,1fr)}
+}
+@media (min-width:769px) and (max-width:1024px){
+  .page{padding-top:0}
+  .v-card{height:100dvh}
+}

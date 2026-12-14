@@ -1,19 +1,45 @@
-# ARSTOK — Short Video & Image Sharing Web App
+# ARSTOK — Premium Short-Video Social Platform (Frontend Prototype)
 
-A TikTok-style, neon-themed social app built with pure HTML, CSS and vanilla JavaScript. No frameworks, no backend — everything runs in the browser.
+ARSTOK is a dark, neon-accented short-video social website built with **HTML5, CSS3 and vanilla JavaScript only**. All data (accounts, posts, likes, follows, comments, messages, notifications) is simulated with **LocalStorage** in your browser — there is no backend, no cloud storage and no secure authentication.
 
-## Features
-- Vertical full-screen feed with scroll-snap, autoplay on scroll, mute toggle, double-tap like with heart animation
-- Like, comment (with replies + comment likes), share (Web Share API / clipboard), follow
-- Discover page: search, trending hashtags, trending grid
-- Upload: video/image file picker + drag & drop, validation (type/size), preview, progress bar; files stored in IndexedDB so they survive reload
-- Profile: stats, My posts / Liked tabs, edit profile, delete post
-- Demo auth (localStorage), guest browsing allowed
-- Dark neon theme, responsive (mobile bottom nav, desktop sidebar), accessible (keyboard, ARIA, reduced-motion), SEO meta + JSON-LD
+## Run it
 
-## Run
-Just open `index.html` in a browser (or use any static server, e.g. `npx serve`).
+No build step is needed:
 
-## Notes
-- This is a demo: passwords are stored in localStorage (never do this in production), and uploaded media lives only in this browser (IndexedDB).
-- Demo videos use Google's public sample bucket; images use picsum.photos placeholders.
+1. Open `index.html` in a browser (or use the CodeAIBC Studio preview / Publish button).
+2. Log in with the demo account **username `demo`, password `demo1234`**, or create your own account on the Sign Up page.
+3. Internet access is needed once for the Google Fonts, sample avatar/video/image CDNs.
+
+## Pages
+
+| File | Purpose |
+|---|---|
+| index.html | Vertical video/image feed, right rail with trends |
+| explore.html | Trending posts, creators, hashtags, category filters, search |
+| upload.html | Drag & drop upload for videos/images with preview and publish |
+| profile.html | Profile with Posts / Liked / Saved tabs (`?u=username` views others) |
+| messages.html | Demo conversations and chat |
+| notifications.html | Likes, comments, follows, mentions feed |
+| settings.html | Edit account, avatar, bio, preferences, logout |
+| login.html | Login + Forgot password + Reset password views |
+| signup.html | Account creation with validation and avatar |
+| about / contact / privacy / terms / guidelines | Public pages |
+
+## Structure
+
+```
+ARSTOK/
+├── *.html            (14 pages)
+├── css/  style.css · components.css · responsive.css · auth.css
+├── js/   storage.js · app.js · auth.js · feed.js · social.js · upload.js · profile.js
+└── assets/logo/      logo.svg · favicon.svg
+```
+
+## Notes & limits
+
+- Demo authentication only — do **not** reuse a real password.
+- Uploaded **images** (≤5 MB) persist in LocalStorage; uploaded **videos** play via temporary object URLs and disappear when the tab closes (browsers cap LocalStorage, so large videos are not stored).
+- Sample media is loaded from public CDNs and labelled placeholders; replace with your own assets in `assets/`.
+- Architecture is modular so a real backend (API + database + object storage + real auth) can replace `storage.js` later.
+
+Status: PARTIALLY COMPLETED — all pages, styles, JS modules and assets are delivered; dynamic container ids in messages/notifications/explore were written to match the existing JS modules and should be confirmed in the live preview.

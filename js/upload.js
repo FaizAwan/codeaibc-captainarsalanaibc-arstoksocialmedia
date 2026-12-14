@@ -1,92 +1,199 @@
-/* ============ ARSTOK upload: file picker, validation, preview, save ============ */
-"use strict";
+/* upload.js — ARSTOK upload page: validation, previews, publish to LocalStorage */
+(function () {
+  'use strict';
 
-function renderUploadPage(app) {
-  const me = ARSTOK.me();
-  if (!me) {
-    app.innerHTML = '<div class="auth-wrap"><div class="auth-card"><h1>Log in to upload</h1>' +
-      '<p class="lead">Create a free account to share your videos and images on ARSTOK.</p>' +
-      '<a class="btn btn-primary btn-block" href="#/login">Log in / Sign up</a></div></div>';
-    return;
-  }
-  app.innerHTML =
-    '<div class="page" style="max-width:560px">' +
-    '<h1 class="page-title">Upload</h1>' +
-    '<p class="page-sub">Share a short video or an image with the ARSTOK community.</p>' +
-    '<form id="uploadForm" novalidate>' +
-    '<div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Choose a video or image file">' +
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>' +
-      "<p><b>Tap to choose a file</b></p><p class='hint' style='color:var(--muted);font-size:.8rem;margin-top:4px'>MP4 / WebM video or JPG / PNG / WebP image · max 25 MB</p>" +
-      '<input type="file" id="fileInput" accept="video/mp4,video/webm,image/jpeg,image/png,image/webp" hidden>' +
-    "</div>" +
-    '<div id="previewWrap" hidden></div>' +
-    '<div class="field" style="margin-top:16px"><label for="capInput">Caption</label>' +
-    '<textarea id="capInput" rows="3" maxlength="200" placeholder="Write a caption… use #hashtags"></textarea>' +
-    '<p class="hint">Hashtags help people discover your post.</p></div>' +
-    '<div class="progress" id="upProgress" hidden><div class="progress-bar" id="upBar"></div></div>' +
-    '<button class="btn btn-primary btn-block" type="submit" id="upBtn" disabled>Post to ARSTOK</button>' +
-    "</form></div>";
+  var MAX_VIDEO = 50 * 1024 * 1024;  // 50 MB
+  var MAX_IMAGE = 5 * 1024 * 1024;   // 5 MB
+  var MAX_FILES = 10;
 
-  const dz = $("#dropzone"), fi = $("#fileInput"), preview = $("#previewWrap");
-  let file = null, objectURL = null;
+  var drop = document.getElementById('up-drop');
+  var input = document.getElementById('up-file');
+  var preview = document.getElementById('up-preview');
+  var progress = document.getElementById('up-progress');
+  var progressFill = document.getElementById('up-progress-fill');
+  var progressLabel = document.getElementById('up-progress-label');
+  var errorEl = document.getElementById('up-error');
+  var form = document.getElementById('upload-form');
 
-  const openPicker = () => fi.click();
-  dz.addEventListener("click", openPicker);
-  dz.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPicker(); } });
-  ["dragover", "dragenter"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("drag"); }));
-  ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("drag"); }));
-  dz.addEventListener("drop", e => { if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
-  fi.addEventListener("change", () => { if (fi.files[0]) handleFile(fi.files[0]); });
+  var files = []; // {file, url, kind, isData}
 
-  function handleFile(f) {
-    const isVideo = f.type.startsWith("video/");
-    const isImage = f.type.startsWith("image/");
-    if (!isVideo && !isImage) { toast("Invalid file type. Use MP4, WebM, JPG, PNG or WebP.", "error"); return; }
-    if (f.size > 25 * 1024 * 1024) { toast("File too large. Maximum size is 25 MB.", "error"); return; }
-    file = f;
-    if (objectURL) URL.revokeObjectURL(objectURL);
-    objectURL = URL.createObjectURL(f);
-    preview.hidden = false;
-    preview.innerHTML = '<div class="preview-box">' +
-      (isVideo
-        ? '<video src="' + objectURL + '" controls muted playsinline></video>'
-        : '<img src="' + objectURL + '" alt="Selected image preview">') +
-      "</div>";
-    $("#upBtn").disabled = false;
-    toast("File ready: " + f.name, "success");
+  function isVideo(f) { return f.type === 'video/mp4' || f.type === 'video/webm'; }
+  function isImage(f) { return f.type.indexOf('image/') === 0; }
+
+  function showError(msg) {
+    errorEl.textContent = msg || '';
   }
 
-  $("#uploadForm").addEventListener("submit", async e => {
-    e.preventDefault();
-    if (!file) { toast("Choose a file first", "error"); return; }
-    const caption = $("#capInput").value.trim();
-    if (caption.length < 3) { toast("Caption must be at least 3 characters", "error"); return; }
-    const btn = $("#upBtn");
-    btn.disabled = true; btn.textContent = "Uploading…";
-    const prog = $("#upProgress"), bar = $("#upBar");
-    prog.hidden = false;
-    /* simulated progress while encoding/saving */
-    let pct = 0;
-    const timer = setInterval(() => { pct = Math.min(pct + 12, 90); bar.style.width = pct + "%"; }, 120);
-    try {
-      const id = "up_" + Date.now();
-      await ARSTOK.putMedia(id, file);
-      const tags = [...caption.matchAll(/#([\w]+)/g)].map(m => m[1].toLowerCase()).slice(0, 5);
-      const posts = ARSTOK.posts();
-      posts.unshift({
-        id, userId: me.id, type: file.type.startsWith("video/") ? "video" : "image",
-        src: "", local: true, thumb: objectURL, caption, tags,
-        baseLikes: 0, views: Math.floor(Math.random() * 50) + 1
+  function addFiles(list) {
+    showError('');
+    var accepted = 0;
+    Array.prototype.forEach.call(list, function (f) {
+      if (files.length >= MAX_FILES) { showError('Maximum ' + MAX_FILES + ' files per post.'); return; }
+      if (isVideo(f)) {
+        if (f.size > MAX_VIDEO) { showError('"' + f.name + '" is over the 50 MB video limit.'); return; }
+        files.push({ file: f, url: URL.createObjectURL(f), kind: 'video', isData: false });
+        accepted++;
+      } else if (isImage(f)) {
+        if (f.size > MAX_IMAGE) { showError('"' + f.name + '" is over the 5 MB image limit.'); return; }
+        files.push({ file: f, url: URL.createObjectURL(f), kind: 'image', isData: false });
+        accepted++;
+      } else {
+        showError('"' + f.name + '" is not a supported file type.');
+      }
+    });
+    if (accepted) renderPreview();
+  }
+
+  function renderPreview() {
+    preview.innerHTML = '';
+    preview.hidden = files.length === 0;
+    files.forEach(function (item, i) {
+      var cell = document.createElement('div');
+      cell.className = 'preview-cell';
+      var media;
+      if (item.kind === 'video') {
+        media = document.createElement('video');
+        media.src = item.url;
+        media.controls = true;
+        media.muted = true;
+        media.playsInline = true;
+      } else {
+        media = document.createElement('img');
+        media.src = item.url;
+        media.alt = 'Preview ' + (i + 1);
+        media.loading = 'lazy';
+      }
+      media.className = 'preview-media';
+      var remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'preview-remove';
+      remove.setAttribute('aria-label', 'Remove file ' + (i + 1));
+      remove.textContent = '×';
+      remove.addEventListener('click', function () {
+        URL.revokeObjectURL(item.url);
+        files.splice(i, 1);
+        renderPreview();
       });
-      ARSTOK.set(ARSTOK.LS.posts, posts);
-      clearInterval(timer);
-      bar.style.width = "100%";
-      toast("Upload complete! Your post is live.", "success");
-      setTimeout(() => navigate("#/profile"), 700);
-    } catch (err) {
-      clearInterval(timer);
-      toast("Upload failed: storage error. Try a smaller file.", "error");
-      btn.disabled = false; btn.textContent = "Post to ARSTOK";
-    }
+      cell.appendChild(media);
+      cell.appendChild(remove);
+      preview.appendChild(cell);
+    });
+  }
+
+  /* Simulated progress while converting small images to data URLs */
+  function runProgress(done) {
+    progress.hidden = false;
+    var pct = 0;
+    var timer = setInterval(function () {
+      pct = Math.min(100, pct + 8 + Math.random() * 14);
+      progressFill.style.width = pct + '%';
+      progressLabel.textContent = pct < 100 ? 'Processing files… ' + Math.round(pct) + '%' : 'Finishing up…';
+      if (pct >= 100) {
+        clearInterval(timer);
+        setTimeout(function () { progress.hidden = true; progressFill.style.width = '0%'; done(); }, 250);
+      }
+    }, 90);
+  }
+
+  function toDataURL(item, cb) {
+    var reader = new FileReader();
+    reader.onload = function () { cb(reader.result); };
+    reader.onerror = function () { cb(null); };
+    reader.readAsDataURL(item.file);
+  }
+
+  function parseTags(text) {
+    return text.split(/\s+/).map(function (t) { return t.trim(); })
+      .filter(function (t) { return t.charAt(0) === '#'; })
+      .map(function (t) { return t.toLowerCase(); });
+  }
+
+  function publish(e) {
+    e.preventDefault();
+    var me = window.me ? me() : null;
+    if (!me) { toast('Please log in to publish.', 'error'); location.href = 'login.html'; return; }
+    if (!files.length) { showError('Add at least one video or image first.'); return; }
+
+    var caption = document.getElementById('up-caption').value.trim();
+    var tags = parseTags(document.getElementById('up-tags').value);
+    var category = document.getElementById('up-cat').value;
+    var privacyEl = form.querySelector('input[name="privacy"]:checked');
+    var privacy = privacyEl ? privacyEl.value : 'public';
+    var kind = files[0].kind;
+
+    runProgress(function () {
+      var pending = files.length;
+      var stored = new Array(files.length);
+      if (!pending) return finish();
+      files.forEach(function (item, i) {
+        if (item.kind === 'image' && item.file.size <= MAX_IMAGE) {
+          toDataURL(item, function (data) {
+            stored[i] = data || item.url;
+            if (--pending === 0) finish();
+          });
+        } else {
+          stored[i] = item.url; // videos: session-only object URL
+          pending--;
+          if (pending === 0) finish();
+        }
+      });
+
+      function finish() {
+        var posts = allPosts();
+        var post = {
+          id: 'p' + Date.now(),
+          userId: me.id,
+          type: kind === 'video' ? 'video' : 'images',
+          src: kind === 'video' ? stored[0] : null,
+          images: kind === 'video' ? [] : stored,
+          caption: caption,
+          tags: tags,
+          category: category,
+          privacy: privacy,
+          likes: [],
+          comments: [],
+          createdAt: Date.now(),
+          sessionOnly: kind === 'video'
+        };
+        posts.push(post);
+        savePosts(posts);
+        files.forEach(function (item) { if (!item.isData) URL.revokeObjectURL(item.url); });
+        files = [];
+        renderPreview();
+        form.reset();
+        preview.hidden = true;
+        toast(kind === 'video'
+          ? 'Published! Note: demo videos play for this session only.'
+          : 'Published! Your post is now in the feed.', 'success');
+        setTimeout(function () { location.href = 'index.html'; }, 900);
+      }
+    });
+  }
+
+  function resetAll() {
+    files.forEach(function (item) { URL.revokeObjectURL(item.url); });
+    files = [];
+    renderPreview();
+    form.reset();
+    showError('');
+    toast('Upload cancelled.', 'info');
+  }
+
+  if (!drop) return;
+  drop.addEventListener('click', function () { input.click(); });
+  drop.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
+  input.addEventListener('change', function () { addFiles(input.files); input.value = ''; });
+
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('on'); });
   });
-}
+  ['dragleave', 'drop'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('on'); });
+  });
+  drop.addEventListener('drop', function (e) {
+    if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
+  });
+
+  form.addEventListener('submit', publish);
+  document.getElementById('up-cancel').addEventListener('click', resetAll);
+})();
