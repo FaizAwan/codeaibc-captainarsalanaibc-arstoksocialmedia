@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard · ARSTOK</title>
+  <meta name="description" content="ARSTOK platform administration: users, content and moderation." />
+  <link rel="icon" type="image/svg+xml" href="assets/logo/favicon.svg" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body class="admin-body">
+
+  <!-- Access gate / dashboard root (filled by js/admin.js) -->
+  <main id="admin-root" class="admin-root" aria-live="polite">
+    <div class="admin-loading" role="status">
+      <div class="admin-spinner" aria-hidden="true"></div>
+      <p>Loading admin dashboard…</p>
+    </div>
+  </main>
+
+  <div id="admin-toast" class="admin-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
